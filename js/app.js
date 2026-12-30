@@ -7,6 +7,8 @@ import { SOUNDS } from "./fx.js";
 import { toast } from "./ui.js";
 import * as store from "./store.js";
 
+const OURS = /^(sfx|demo)\//;  // ملفات تجي مع البرنامج نفسه، فما نحفظ نسخة منها
+
 class App extends EventTarget {
   time = 0; fill = false; dirty = true; peek = null; player = new Player(); saved = true;
 
@@ -78,17 +80,17 @@ class App extends EventTarget {
     this.ready(m);
   }
   /** صوت جاهز من المكتبة */
-  async add_sound(k) {
-    const path = `sfx/${k}.mp3`;
+  async add_sound(k) { const m = await this.ours(`sfx/${k}.mp3`, SOUNDS[k]); if (m) P.add_media(m, this.time, "audio"); }
+  /** ملف يجي مع البرنامج: صوت جاهز أو مقطع التجربة */
+  async ours(path, name) {
     let m = P.media[path];
     if (!m) {
-      const b = await (await fetch(path)).blob();
-      m = await probe(path, new File([b], k + ".mp3", { type: "audio/mpeg" }), SOUNDS[k]);
-      if (!m) return toast("ما انفتح الصوت");
+      m = await fetch(path).then((r) => r.blob()).then((b) => probe(path, new File([b], path, { type: b.type }), name)).catch(() => null);
+      if (!m) return toast("ما انفتح. يحتاج نت أول مرة، وبعدها يشتغل بدونه.");
       P.media[path] = m;
       this.ready(m);
     }
-    P.add_media(m, this.time, "audio");
+    return m;
   }
   /** تجهيز في الخلفية: صور المقطع وموجته، وحفظ نسخة منه داخل البرنامج */
   async ready(m) {
@@ -97,7 +99,7 @@ class App extends EventTarget {
     await prepare(m, tick);
     m.busy = false;
     tick();
-    if (m.path.startsWith("sfx/")) return;
+    if (OURS.test(m.path)) return;
     try { await store.put_file(m.path, m.file); }
     catch (e) { console.warn("حفظ", e); if (!this.warned) { this.warned = true; toast(e?.name === "QuotaExceededError" ? "مساحة الجوال ما تكفي لحفظ المقطع. صدّر الفيديو قبل ما تطلع." : "الحفظ مقفل هنا. صدّر الفيديو قبل ما تطلع."); } }
   }
@@ -116,7 +118,7 @@ class App extends EventTarget {
     await Promise.all(Object.keys(media).map(async (k) => {
       let m = null;
       try {
-        const f = k.startsWith("sfx/") ? await (await fetch(k)).blob() : await store.file(k);
+        const f = OURS.test(k) ? await (await fetch(k)).blob() : await store.file(k);
         if (f) m = await probe(k, new File([f], j.media[k].name, { type: f.type }), j.media[k].name);
       } catch (e) { console.warn(k, e); }
       if (P.file !== id) return;
@@ -126,7 +128,7 @@ class App extends EventTarget {
     }));
   }
   async save() {
-    if (!P.file) return;
+    if (!P.file || P.file === "practice") return;  // مقطع الدرس
     const media = {};
     for (const k of new Set(P.clips.map((c) => c.path).filter(Boolean))) { const { name, type, w, h, dur, fps } = P.media[k]; media[k] = { path: k, name, type, w, h, dur, fps }; }
     const s = JSON.parse(P.snapshot());

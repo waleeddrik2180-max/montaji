@@ -7,6 +7,8 @@ import { load_font, all_fonts } from "./text.js";
 import * as panels from "./panels.js";
 import * as store from "./store.js";
 import { export_dialog } from "./share.js";
+import { lesson } from "./tour.js";
+import { guide, lesson_card } from "./guide.js";
 import { h, icon, button, flat, chips, dialog, toast, write } from "./ui.js";
 
 const $ = (id) => document.getElementById(id), root = $("app"), editor = $("editor");
@@ -54,8 +56,9 @@ const shape = h("button.ratio", { type: "button", "aria-label": "مقاس الف
   if (await dialog("مقاس الفيديو", chips(Object.fromEntries(Object.keys(RATIOS).map((k) => [k, `${RATIOS[k][2]} ${k}`])), v, (k) => { v = k; }), [["تم", "ok", "main"]]) && v !== ratio() && v) { P.mark(); P.size = { x: RATIOS[v][0], y: RATIOS[v][1] }; P.touch(); layout(); }
 } });
 $("top").append(flat("home", "الرئيسية", home), name, undo, redo, shape, h("button.out", { type: "button", "aria-label": "تصدير الفيديو", onclick: export_dialog }, icon("export")));
-$("bar").append(play, h("div.clock", {}, now, all), flat("split", "قص عند الخط الأبيض", () => app.split()), flat("trash", "حذف", () => app.remove()), flat("copy", "نسخة ثانية", () => app.copy()), flat("freeze", "وقّف الصورة", () => app.freeze()), flat("crop", "قص إطار الصورة", crop), undo2, redo2);
-$("tabs").append(...Object.entries(panels.TABS).map(([k, [ic, t]]) => h("button", { type: "button", "data-tab": k, onclick: () => panels.show(k) }, icon(ic), t)));
+const tool = (ic, word, label, on) => { const b = flat(ic, label, on); b.append(word); return b; };
+$("bar").append(play, h("div.clock", {}, now, all), tool("split", "قص", "قص عند الخط الأبيض", () => app.split()), tool("trash", "حذف", "حذف", () => app.remove()), tool("copy", "نسخة", "نسخة ثانية", () => app.copy()), tool("freeze", "تجميد", "تجميد الصورة", () => app.freeze()), tool("crop", "إطار", "قص إطار الصورة", crop), undo2, redo2);
+$("tabs").append(...Object.entries(panels.TABS).map(([k, [ic, t]]) => h("button", { type: "button", "data-tab": k, onclick: () => panels.show(k) }, icon(ic), t)), h("button", { type: "button", onclick: () => { app.stop(); guide(teach); } }, icon("help"), "الشرح"));
 
 const empty = panels.picker("", "plus", "video/*,image/*", (f) => app.add_files(f), "");
 empty.id = "empty"; empty.className = ""; empty.querySelector("span:not(.ic)").textContent = "أضف فيديو أو صور";
@@ -113,6 +116,8 @@ function crop() {
 }
 
 // ---------- البداية ----------
+const teach = () => lesson(line, home);
+$("learn").append(lesson_card(teach), button("شرح الأزرار", "help", () => guide(teach)));
 $("ratios").append(...Object.entries(RATIOS).map(([k, [w, t, n]]) => h("button", { type: "button", onclick: () => app.create({ x: w, y: t }) }, h("s", { style: { "--w": (w / Math.max(w, t)) * 34 + "px", "--t": (t / Math.max(w, t)) * 34 + "px" } }), n, h("span.num", {}, k))));
 app.on("open", () => { all_fonts(); $("home").hidden = true; editor.hidden = false; editor.className = ""; panels.hide(); was = P.duration(); layout(); line.time = 0; line.resize(); line.fit(); P.emit("changed"); });
 async function home() {
@@ -128,10 +133,19 @@ async function list() {
   $("projects").replaceChildren(...ps.map((p) => h("div.project", {}, h("button", { type: "button", onclick: () => app.open(p.id).catch((e) => { console.warn(e); toast("ما قدرت أفتح المشروع"); }) }, p.cover ? h("img", { src: p.cover, alt: "" }) : h("span.blank", {}, icon("media")), h("strong", {}, p.title), h("small", {}, fmt(p.dur) + "، " + new Date(p.at).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }))),
     flat("trash", "احذف " + p.title, async () => { if (await dialog(`تحذف «${p.title}»؟`, "ينحذف المشروع من هنا وما يرجع. الفيديو الأصلي في ألبومك ما ينلمس.", [["احذف", "ok", "red"], ["رجوع", "", "main"]])) { await store.remove(p.id); list(); } }))));
 }
-load_font("Lalezar");
 list();
+/** أول دخول: نعرض عليه الدرس مرة وحدة */
+async function hello() {
+  try { if (localStorage.montaji_lesson) return; } catch { return; }
+  const v = await dialog("أعلّمك المونتاج؟", h("div.hello", {}, h("img", { src: "img/cup.webp", alt: "" }), h("p", {}, "عندي مقطع قصير فيه غلطة. تقصها وتكتب عليه بيدك، وأنا أمشي معك خطوة خطوة.")), [["ابدأ الدرس", "ok", "main"], ["لا، أعرف", ""]]);
+  localStorage.montaji_lesson = 1;
+  if (v) teach();
+}
+hello();
 navigator.storage?.persist?.().catch(() => {});
-if (!window.claude && self.origin !== "null") navigator.serviceWorker?.register("sw.js").catch(() => {});  // يفتح بدون نت
+// يفتح بدون نت. أول زيارة: الملفات نزلت قبل ما يشتغل sw.js، فنعطيه قائمتها يحفظها، ومعها مقطع الدرس
+if (!window.claude && self.origin !== "null") navigator.serviceWorker?.register("sw.js").then(() => load_font("Lalezar")).then(() => navigator.serviceWorker.ready).then((r) => r.active.postMessage([location.pathname, "demo/cup.mp4", "img/cup-joy.webp", ...performance.getEntriesByType("resource").map((e) => e.name)])).catch(() => {});
+else load_font("Lalezar");
 
 // اختصارات الكيبورد لمن يفتحه من الكمبيوتر
 addEventListener("keydown", (e) => {

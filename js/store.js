@@ -13,11 +13,7 @@ async function run(store, mode, fn) {
 export const works = () => open().then(() => true, () => false);
 export const projects = async () => (await run("projects", "readonly", (s) => s.getAll())).sort((a, b) => b.at - a.at);
 export const project = (id) => run("projects", "readonly", (s) => s.get(id));
-let keep;
-export function put_project(p) {
-  keep ??= navigator.storage?.persist?.().catch(() => {});  // يطلب من المتصفح ما يمسح المشاريع إذا امتلى الجوال
-  return run("projects", "readwrite", (s) => s.put(p));
-}
+export const put_project = (p) => run("projects", "readwrite", (s) => s.put(p));
 export const file = (path) => run("files", "readonly", (s) => s.get(path));
 export async function put_file(path, f) {
   if (await run("files", "readonly", (s) => s.getKey(path))) return;

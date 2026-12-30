@@ -284,7 +284,7 @@ export async function prepare(m, tick) {
 }
 
 async function strip(m, tick) {
-  const h = STRIP, w = Math.max(30, Math.min(256, Math.round((m.w / m.h) * h))), n = Math.max(1, Math.min(60, Math.floor(8192 / w), Math.ceil(m.dur / 1.5)));
+  const h = STRIP, w = Math.max(30, Math.min(256, Math.round((m.w / m.h) * h))), n = Math.max(1, Math.min(60, Math.floor(8192 / w), Math.ceil(m.dur / 0.5)));
   const c = canvas(w * n, h), x = c.getContext("2d");
   const put = (i, img, turn) => x.drawImage(paint(img, turn, w, h), i * w, 0);
   if (m.plain) {

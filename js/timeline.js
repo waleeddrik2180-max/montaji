@@ -105,7 +105,7 @@ export class Timeline {
       if (m.strip) {
         const sw = m.strip_w, w = (th / STRIP) * sw;
         for (let k = Math.max(0, Math.floor((x0 - b.x) / w)); b.x + k * w < x1; k++) {
-          const src = c.in + (((k + 0.5) * w) / this.zoom) * c.speed, i = clamp(Math.floor((src / Math.max(m.dur, 0.1)) * m.strip_n), 0, m.strip_n - 1);
+          const src = c.in + ((k * w + Math.min(k * w + w, b.w)) / 2 / this.zoom) * c.speed, i = clamp(Math.floor((src / Math.max(m.dur, 0.1)) * m.strip_n), 0, m.strip_n - 1);
           g.drawImage(m.strip, i * sw, 0, sw, STRIP, b.x + k * w, b.y, w + 0.5, th);
         }
       }

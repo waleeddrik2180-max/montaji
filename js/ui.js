@@ -15,7 +15,13 @@ export function h(tag, props = {}, ...kids) {
   e.append(...kids.flat(9).filter((x) => x != null && x !== false));
   return e;
 }
-const EXTRA = { search: "<circle cx='10.500' cy='10.500' r='6.500'/><path d='M15.500 15.500L21 21'/>" };
+const EXTRA = {
+  search: "<circle cx='10.500' cy='10.500' r='6.500'/><path d='M15.500 15.500L21 21'/>",
+  help: "<circle cx='12' cy='12' r='9.500'/><path d='M9.200 9.400a2.900 2.900 0 115.200 1.800c-.900.900-2.400 1.300-2.400 2.700M12 17.200v.100'/>",
+  share: "<path d='M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2'/>",
+  swipe: "<path d='M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4'/>", pinch: "<path d='M14 10l6-6M15 4h5v5M10 14l-6 6M4 15v5h5'/>",
+  tap: "<circle cx='12' cy='12' r='3'/><circle cx='12' cy='12' r='8.500'/>", hold: "<circle cx='12' cy='12' r='3'/><path d='M12 3.500a8.500 8.500 0 018.500 8.500M12 20.500A8.500 8.500 0 013.500 12'/>", edge: "<path d='M3 6h12v12H3zM20 4v16'/>",
+};
 export function icon(name, px = 22) {
   const s = h("span.ic", { "aria-hidden": "true" });
   s.innerHTML = `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(ICONS[name] ?? EXTRA[name]).replace("fill='white'", "fill='currentColor'")}</svg>`;
@@ -104,11 +110,11 @@ export function toast(text) {
 /** نافذة فوق الشاشة. الأزرار: [الاسم، القيمة، الشكل] */
 export function dialog(head, body, buttons) {
   return new Promise((done) => {
-    const d = h("dialog", { onclose: () => { d.remove(); done(d.returnValue || null); } }, h("h2", {}, head), body && h("div.body", {}, typeof body === "string" ? h("p", {}, body) : body),
+    const d = h("dialog", { tabindex: -1, "aria-label": head, onclose: () => { d.remove(); done(d.returnValue || null); } }, h("h2", {}, head), body && h("div.body", {}, typeof body === "string" ? h("p", {}, body) : body),
       h("div.acts", {}, buttons.map(([t, v, cls]) => h("button.btn" + (cls ? "." + cls : ""), { type: "button", onclick: () => d.close(v) }, t))));
-    d.addEventListener("click", (e) => { if (e.target === d) d.close(""); });
+    d.addEventListener("click", (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(""); });  // برا النافذة بس، مو حوافها
     document.body.append(d);
-    d.showModal();
+    d.showModal(); d.focus();
   });
 }
 /** كتابة نص: فوق الشاشة عشان كيبورد الجوال ما يغطيه */
