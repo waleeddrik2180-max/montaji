@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مونتاجي للجوال</title>
+<meta name="claude:search" content="محرر فيديو عربي يشتغل داخل متصفح الجوال. قص ودمج، نصوص وكابشن متحرك، مؤثرات وفلاتر وانتقالات، أصوات جاهزة، حذف الصمت، وتصدير MP4 بدون علامة مائية. الفيديو يبقى في الجوال وما ينرفع لأي مكان.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12110f">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مونتاجي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="مونتاجي">
+<meta property="og:description" content="محرر فيديو عربي يشتغل داخل جوالك: قص ونصوص ومؤثرات، وبدون علامة مائية.">
+<meta property="og:image" content="https://waleeddrik2180-max.github.io/montaji/img/share.png">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <main id="home">
+    <h1 class="word" aria-label="مونتاجي"><span>مونتاجي</span><i></i></h1>
+    <h2>مشروع جديد</h2>
+    <div id="ratios" class="ratios"></div>
+    <section id="mine" hidden><h2>مشاريعك</h2><div id="projects"></div></section>
+    <p class="note">الفيديو يبقى في جوالك، ما ينرفع لأي مكان.</p>
+  </main>
+
+  <main id="editor" hidden>
+    <header id="top"></header>
+    <div id="view"><canvas id="stage"></canvas></div>
+    <div id="bar"></div>
+    <canvas id="line" aria-label="شريط الوقت"></canvas>
+    <nav id="tabs"></nav>
+    <section id="sheet" hidden><header><h2 id="sheet-title"></h2><div id="sheet-tools"></div></header><div id="sheet-body"></div></section>
+  </main>
+  <div id="toast" role="status"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
