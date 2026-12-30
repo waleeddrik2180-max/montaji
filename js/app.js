@@ -81,12 +81,12 @@ class App extends EventTarget {
   }
   /** صوت جاهز من المكتبة */
   async add_sound(k) { const m = await this.ours(`sfx/${k}.mp3`, SOUNDS[k]); if (m) P.add_media(m, this.time, "audio"); }
-  /** ملف يجي مع البرنامج: صوت جاهز أو مقطع التجربة */
-  async ours(path, name) {
+  /** ملف يجي مع البرنامج: صوت جاهز أو مقطع التجربة. blob إذا كان نازل من قبل */
+  async ours(path, name, blob) {
     let m = P.media[path];
     if (!m) {
-      m = await fetch(path).then((r) => r.blob()).then((b) => probe(path, new File([b], path, { type: b.type }), name)).catch(() => null);
-      if (!m) return toast("ما انفتح. يحتاج نت أول مرة، وبعدها يشتغل بدونه.");
+      m = await (blob ? Promise.resolve(blob) : fetch(path).then((r) => r.blob())).then((b) => probe(path, new File([b], path, { type: b.type }), name)).catch(() => null);
+      if (!m) return blob ? undefined : toast("ما انفتح. يحتاج نت أول مرة، وبعدها يشتغل بدونه.");
       P.media[path] = m;
       this.ready(m);
     }

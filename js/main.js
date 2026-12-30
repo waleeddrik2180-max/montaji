@@ -7,7 +7,7 @@ import { load_font, all_fonts } from "./text.js";
 import * as panels from "./panels.js";
 import * as store from "./store.js";
 import { export_dialog } from "./share.js";
-import { lesson } from "./tour.js";
+import { lesson, fetch_clip } from "./tour.js";
 import { guide, lesson_card } from "./guide.js";
 import { h, icon, button, flat, chips, dialog, toast, write } from "./ui.js";
 
@@ -135,17 +135,27 @@ async function list() {
 }
 list();
 /** أول دخول: نعرض عليه الدرس مرة وحدة */
+let early;
 async function hello() {
   try { if (localStorage.montaji_lesson) return; } catch { return; }
+  early = fetch_clip().catch(() => {});
   const v = await dialog("أعلّمك المونتاج؟", h("div.hello", {}, h("img", { src: "img/cup.webp", alt: "" }), h("p", {}, "عندي مقطع قصير فيه غلطة. تقصها وتكتب عليه بيدك، وأنا أمشي معك خطوة خطوة.")), [["ابدأ الدرس", "ok", "main"], ["لا، أعرف", ""]]);
   localStorage.montaji_lesson = 1;
   if (v) teach();
 }
 hello();
 navigator.storage?.persist?.().catch(() => {});
-// يفتح بدون نت. أول زيارة: الملفات نزلت قبل ما يشتغل sw.js، فنعطيه قائمتها يحفظها، ومعها مقطع الدرس
-if (!window.claude && self.origin !== "null") navigator.serviceWorker?.register("sw.js").then(() => load_font("Lalezar")).then(() => navigator.serviceWorker.ready).then((r) => r.active.postMessage([location.pathname, "demo/cup.mp4", "img/cup-joy.webp", ...performance.getEntriesByType("resource").map((e) => e.name)])).catch(() => {});
-else load_font("Lalezar");
+// يفتح بدون نت، والتحديث يوصل كامل: sw.js ينزّل النسخة الجديدة في الخلفية، وإذا جهزت وهو في الشاشة الأولى نفتحها له على طول
+const sw = !window.claude && self.origin !== "null" && navigator.serviceWorker;
+if (sw) {
+  let had = !!sw.controller;  // أول زيارة: ما فيه نسخة قديمة نبدّلها
+  sw.addEventListener("controllerchange", () => {
+    if (had && editor.hidden && !document.querySelector("dialog") && !sessionStorage.montaji_new) { sessionStorage.montaji_new = 1; location.reload(); }  // مرة وحدة، عشان ما يدور على نفسه
+    had = true;
+  });
+  // أول زيارة: مقطع الدرس ينزل أول، وبعده الحفظ، عشان ما يزاحمه. والخط والصور نزلت قبل ما يشتغل sw.js، فنعطيه قائمتها يحفظها
+  Promise.resolve(early).then(() => sw.register("sw.js")).then(() => load_font("Lalezar")).then(() => sw.ready).then((r) => r.active.postMessage(["demo/cup.mp4", "img/cup-joy.webp", ...performance.getEntriesByType("resource").map((e) => e.name)])).catch(() => {});
+} else load_font("Lalezar");
 
 // اختصارات الكيبورد لمن يفتحه من الكمبيوتر
 addEventListener("keydown", (e) => {

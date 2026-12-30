@@ -2,12 +2,22 @@
 import { P } from "./project.js";
 import { app } from "./app.js";
 import * as panels from "./panels.js";
-import { h, button, dialog } from "./ui.js";
+import { h, button, dialog, pct } from "./ui.js";
 
 const $ = (q) => document.querySelector(q), nap = (ms) => new Promise((r) => setTimeout(r, ms)), clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
 const GLOVE = '<rect x="20" y="6" width="13" height="42" rx="6.5"/><rect x="18" y="32" width="36" height="30" rx="13"/><rect x="7" y="37" width="18" height="13" rx="6.5" transform="rotate(38 16 43)"/>';
 const HAND = `<svg viewBox="0 0 64 76" width="54" height="64"><g stroke="#2a0f12" stroke-width="7" stroke-linejoin="round">${GLOVE}<rect x="23" y="61" width="26" height="9" rx="3"/></g><rect x="23" y="61" width="26" height="9" rx="3" fill="#ffc61a"/><g fill="#fff6df">${GLOVE}</g><path d="M34 38v9M43 39v8" stroke="#2a0f12" stroke-width="3" stroke-linecap="round"/></svg>`;
 const PARTS = { "القص": "#7d7467", "النص": "#c9622c", "المؤثرات": "#6a5a9e", "الصوت والذكي": "#20705f", "التصدير": "#e0a800" };
+
+/** مقطع التجربة: يبدأ ينزل من شاشة الترحيب. وإذا ما وصل ولا شي ١٥ ثانية فالنت مقطوع، ما نخليه يطالع الشاشة */
+let clip = null, got = 0;
+const soon = (p, why = "ما وصل شي من ١٥ ثانية") => Promise.race([p, nap(15000).then(() => { throw Error(why); })]);
+export const fetch_clip = () => (clip ??= (async () => {
+  const r = await soon(fetch("demo/cup.mp4")), all = +r.headers.get("content-length"), rd = r.body.getReader(), out = [];
+  if (!r.ok) throw Error("الرد " + r.status);
+  for (let n = 0, x; !(x = await soon(rd.read())).done; got = n / all) { out.push(x.value); n += x.value.length; }
+  return new Blob(out, { type: "video/mp4" });
+})().catch((e) => { clip = null; got = 0; throw e; }));
 
 const mains = () => P.of("main"), word = () => P.of("text")[0];
 /** لحظة من المقطع الأصلي وين صارت في الشريط بعد القص. الغلطة من 4 إلى 7 */
@@ -23,12 +33,16 @@ function practice(line) {
   const clear = () => { panels.hide(); P.select(-1); };
   let mem, ready = false;
   return [
-    { part: "القص", big: "لحظة بس", say: "أجيب مقطع التجربة.", btn: "", done: () => ready, start: async (stop) => {
-      const m = await app.ours("demo/cup.mp4", "مقطع التجربة");
-      if (!m || P.file !== "practice") return stop();
-      P.add_media(m, 0); P.select(-1);
-      for (let i = 0; m.busy && i < 60; i++) await nap(100);
-      ready = true;
+    { part: "القص", big: "لحظة بس", say: () => "أجيب مقطع التجربة" + (got > 0 && got <= 1 ? "، وصل " + pct(Math.floor(got * 10) / 10) : "."), btn: "", done: () => ready, start: async (stop) => {
+      const mine = P.media, gone = () => P.media !== mine;  // تخطّى الدرس وهو ينزل
+      try {
+        const b = await fetch_clip(), m = !gone() && (await soon(app.ours("demo/cup.mp4", "مقطع التجربة", b), "نزل وعلّق وهو ينفتح"));
+        if (gone()) return;
+        if (!m) throw Error("نزل وما انفتح");
+        P.add_media(m, 0); P.select(-1);
+        for (let i = 0; m.busy && i < 60; i++) await nap(100);
+        ready = true;
+      } catch (e) { console.warn("الدرس", e); if (!gone()) stop(e); }
     } },
     { at: "#bar .flat", tap: true, big: "اضغط تشغيل", say: "هذا مقطع تجربة قصير، بنمنتجه سوا.", done: () => app.player.playing, go: () => app.play(0) },
     { at: "#view", big: () => (app.time < 4 ? "تفرّج عليه" : "هذي هي الغلطة!"), say: () => (app.time < 4 ? "فيه غلطة بالنص، بتعرفها أول ما تشوفها." : "بنقصها من أولها ومن آخرها، ونرميها."), done: () => !app.player.playing || app.time > 8.6, end: () => app.stop() },
@@ -63,7 +77,7 @@ const first = [
   { at: "#empty", tap: true, big: "أضف فيديو أو صور", say: "من ألبومك، وابدأ منتج.", btn: "فهمت", done: () => P.clips.length > 0 || app.importing },
 ];
 
-/** يمشي على الخطوات وحدة وحدة. يرجع false إذا تخطّى */
+/** يمشي على الخطوات وحدة وحدة. يرجع true إذا خلّصها، وfalse إذا تخطّى، أو الخطأ اللي وقّفه */
 function walk(steps, line) {
   return new Promise((finish) => {
     let chap;
@@ -95,7 +109,7 @@ function walk(steps, line) {
       go.lastChild.textContent = b; go.hidden = !b;
       root.classList.toggle("soft", !!s.soft); root.classList.toggle("slim", !!s.slim);
       part.textContent = s.part; way.style.setProperty("--p", (i / steps.length) * 100 + "%");
-      s.start?.(() => end(false));
+      s.start?.(end);
       if (typeof s.at === "string") $(s.at)?.scrollIntoView({ block: "nearest", inline: "center", behavior: calm ? "auto" : "smooth" });
     };
     const text = (e, v) => { v = typeof v === "function" ? v() : v; if (e.textContent !== v) e.textContent = v; };
@@ -153,7 +167,12 @@ export async function lesson(line, home) {
   if (!$("#editor").hidden) await home();
   P.begin("practice", "مقطع التجربة", { x: 1080, y: 1920 });  // app.save ما يحفظ هذا المشروع
   app.enter();
-  if (!(await walk(practice(line), line))) return home();
+  const r = await walk(practice(line), line);
+  if (r !== true) {
+    await home();
+    if (r && (await dialog("ما وصل مقطع التجربة", [h("p", {}, "النت ضعيف أو مقطوع. تأكد منه وجرّب مرة ثانية."), h("small", {}, String(r.message ?? r))], [["جرّب مرة ثانية", "ok", "main"], ["رجوع", ""]]))) return lesson(line, home);
+    return;
+  }
   const tip = navigator.standalone === false ? "زر المشاركة في سفاري" : /Android/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches ? "النقاط الثلاث في كروم" : "";
   const v = await dialog("صرت تعرف تمنتج!", [h("img.end", { src: "img/cup-joy.webp", alt: "" }), h("p", {}, "وأي زر تنساه تلقاه في «الشرح»، آخر زر تحت."), tip && h("p", {}, `وعشان يصير تطبيق في جوالك: ${tip}، ثم «إضافة إلى الشاشة الرئيسية».`)], [["ابدأ مشروعي", "mine", "main"], ["كمّل على مقطع التجربة", ""]]);
   if (v !== "mine") { P.file = String(Date.now()); return P.emit("changed"); }  // صار مشروع عادي وينحفظ
