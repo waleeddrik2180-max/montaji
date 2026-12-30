@@ -27,7 +27,7 @@ class Aac {
   packets = []; at = 0;
   constructor() {
     this.enc = new AudioEncoder({
-      output: (c, meta) => { if (meta?.decoderConfig?.description) { const d = meta.decoderConfig.description; this.asc = new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength).slice(); } const data = new Uint8Array(c.byteLength); c.copyTo(data); this.packets.push({ data, dur: 1024 }); },
+      output: (c) => { const data = new Uint8Array(c.byteLength); c.copyTo(data); this.packets.push({ data, dur: 1024 }); },
       error: (e) => { this.fail = e; },
     });
     this.enc.configure(AAC);
@@ -41,7 +41,8 @@ class Aac {
   }
   take() { if (this.fail) throw this.fail; const p = this.packets; this.packets = []; return p; }
 }
-const ASC = Uint8Array.of(0x11, 0x90);  // AAC-LC 48000 ستيريو
+/** بطاقة الصوت: AAC-LC 48000 ستيريو. ثابتة لأن إعداداتنا ثابتة، وما ناخذها من المرمّز: سفاري يرجّعها ملفوفة (WebKit 302253) ويطلع الفيديو بدون صوت */
+const ASC = Uint8Array.of(0x11, 0x90);
 
 /** كم عينة سكوت يحطها المرمّز في البداية. تختلف من جهاز لجهاز، فنقيسها بطقّة عشان الصوت ما يتأخر عن الصورة */
 async function priming() {
@@ -50,7 +51,7 @@ async function priming() {
     for (let i = 0; i < 24; i++) x[at + i] = (i % 2 ? -0.8 : 0.8) * (1 - i / 24);
     a.push([x, x.slice()]);
     await a.enc.flush(); a.enc.close();
-    const ps = a.packets, t = { n: ps.length, asc: a.asc ?? ASC, size: ps.map((p) => p.data.length), off: [] };
+    const ps = a.packets, t = { n: ps.length, asc: ASC, size: ps.map((p) => p.data.length), off: [] };
     let o = 0; for (const p of ps) { t.off.push(o); o += p.data.length; }
     const b = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await adts(t, new Reader(new Blob(ps.map((p) => p.data))), 0, t.n)), d = b.getChannelData(0);
     let top = 0; for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > Math.abs(d[top])) top = i;
@@ -110,7 +111,7 @@ export async function render(stage, o) {
     vq = [];
     if (aac?.packets.length) {
       const p = aac.take().slice(0, Math.ceil(((n / fps) * RATE + skip) / 1024) - (mux.tracks.audio?.samples.length ?? 0));  // بدون ذيل سكوت بعد نهاية الفيديو
-      if (!mux.tracks.audio) mux.open("audio", { kind: "soun", scale: RATE, dur: n / fps, rate: RATE, ch: 2, bps: AAC.bitrate, config: aac.asc ?? ASC, skip });
+      if (!mux.tracks.audio) mux.open("audio", { kind: "soun", scale: RATE, dur: n / fps, rate: RATE, ch: 2, bps: AAC.bitrate, config: ASC, skip });
       mux.add("audio", p);
     }
   };

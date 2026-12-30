@@ -1,6 +1,6 @@
 // يفتح البرنامج بدون نت. ملفات البرنامج نفسها تنزل كلها مع بعض وتنحفظ كنسخة وحدة: يا كلها جديدة يا كلها قديمة، ما تختلط لو قطع النت
 // القائمة يكتبها tools/stamp.mjs
-const VERSION = "ImviUPUS", CODE = {
+const VERSION = "dnDXV1LG", CODE = {
  "./": "sha256-OvHQVR3IccqLfLvjUiJWRTtC8TeuaLxzChhIKKhW4RA=",
  "index.html": "sha256-OvHQVR3IccqLfLvjUiJWRTtC8TeuaLxzChhIKKhW4RA=",
  "css/app.css": "sha256-IEa5EOkeBCldEtQV9bNevOpZc7FdsaD9Ats4XPo8Elg=",
@@ -9,7 +9,7 @@ const VERSION = "ImviUPUS", CODE = {
  "js/cards.js": "sha256-+pO3Vw6MlUIMPPRoCpobOG2AT1njoy5OSrRhTkcV5Sk=",
  "js/clip.frag.js": "sha256-AXDtbX7L9Oumn71r2GGaatwWRwBIYn7ro3h31qyGCu8=",
  "js/dsp.js": "sha256-b7uVniJcNkxHIAqhwIupaToSll8nxaoZkoqHD0qE5bo=",
- "js/export.js": "sha256-lVx+8bMrVSL+aywiaBRExjiCAWfS+Mq+k2iD0kzBU5o=",
+ "js/export.js": "sha256-3G4KAVQ8W6GpgKXggWJ42xls4eM3QzMkG/F24C1FO4c=",
  "js/fx.js": "sha256-NTZRFSfGA74z1CPivUola0xglawGxcqUYYn/NePTQR4=",
  "js/guide.js": "sha256-O0/efB5cpiGz02YxenfNal470kr632r7A4kZv+pVeuY=",
  "js/lists.js": "sha256-ORoHdAwZKO27vCd7XsYsCNo3MKfOFxTKrd8S7GeJD3s=",
